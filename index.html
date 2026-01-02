@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Inventory Asset Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background: #f4f7f6; height: 100vh; overflow: hidden; }
+
+/* Login Page */
+.login-wrapper { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.login-box { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 15px 25px rgba(0,0,0,0.2); width: 100%; max-width: 400px; text-align: center; }
+.login-box h2 { color: #333; margin-bottom: 30px; }
+.login-box input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; background: #f9f9f9; }
+.login-box button { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; transition: background 0.3s; font-weight: bold; }
+.login-box button:hover { background: #764ba2; }
+
+/* App Layout */
+.app-layout { display: flex; height: 100vh; width: 100%; }
+.sidebar { width: 260px; background: #2c3e50; color: white; display: flex; flex-direction: column; flex-shrink: 0; transition: all 0.3s; }
+.sidebar-header { padding: 20px; text-align: center; font-size: 22px; font-weight: bold; border-bottom: 1px solid #34495e; background: #1a252f; letter-spacing: 1px; }
+.sidebar-menu { flex: 1; overflow-y: auto; padding-top: 10px; }
+.nav-item { padding: 15px 25px; cursor: pointer; border-left: 5px solid transparent; transition: all 0.2s; display: block; color: #bdc3c7; text-decoration: none; font-size: 15px; }
+.nav-item:hover { background: #34495e; color: white; }
+.nav-item.active { background: #2c3e50; color: white; border-left-color: #3498db; background: #34495e; }
+
+.main-content { flex: 1; overflow-y: auto; padding: 25px; background: #ecf0f1; position: relative; display: flex; flex-direction: column; }
+
+/* Top Bar */
+.top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: white; padding: 15px 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.top-bar h2 { margin: 0; font-size: 20px; color: #2c3e50; font-weight: 600; }
+.top-actions button { margin-left: 8px; font-size: 13px; padding: 8px 15px; border-radius: 20px; border: none; font-weight: 600; transition: transform 0.2s; }
+.top-actions button:active { transform: scale(0.95); }
+
+/* Page Sections */
+.page-section { display: none; animation: fadeIn 0.4s ease-out; }
+.page-section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Dashboard Cards */
+.dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-bottom: 30px; }
+.card { padding: 25px; border-radius: 12px; color: #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center; position: relative; overflow: hidden; }
+.bg-blue { background: linear-gradient(45deg, #4099ff, #73b4ff); }
+.bg-green { background: linear-gradient(45deg, #2ed8b6, #59e0c5); }
+.bg-orange { background: linear-gradient(45deg, #FFB64D, #ffcb80); }
+.card h3 { margin: 0; font-size: 36px; font-weight: bold; }
+.card p { margin: 5px 0 0; opacity: 0.9; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* Forms & Tables */
+label { font-weight: 600; margin-top: 15px; display: block; color: #555; font-size: 14px; }
+input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; margin-top: 5px; font-size: 14px; transition: border 0.3s; }
+input:focus, select:focus, textarea:focus { border-color: #3498db; outline: none; }
+button { padding: 10px 20px; margin: 5px 0; cursor: pointer; border-radius: 6px; border: none; font-size: 14px; font-weight: 600; }
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 20px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+th { background: #f8f9fa; color: #333; padding: 15px; text-align: left; font-weight: 600; border-bottom: 2px solid #eee; }
+td { padding: 12px 15px; border-bottom: 1px solid #eee; color: #555; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f9f9f9; }
+tr:nth-child(even) { background-color: #fcfcfc; }
+
+/* Utilities */
+.hidden { display: none !important; }
+hr { border: 0; height: 1px; background: #eee; margin: 30px 0; }
+
+/* Dark Mode */
+body.dark-mode { background: #121212; color: #e0e0e0; }
+body.dark-mode .login-wrapper { background: #121212; }
+body.dark-mode .login-box { background: #1e1e1e; color: #fff; box-shadow: none; border: 1px solid #333; }
+body.dark-mode .login-box input { background: #2c2c2c; border-color: #444; color: #fff; }
+body.dark-mode .sidebar { background: #1e1e1e; border-right: 1px solid #333; }
+body.dark-mode .sidebar-header { background: #121212; border-color: #333; }
+body.dark-mode .nav-item:hover, body.dark-mode .nav-item.active { background: #333; }
+body.dark-mode .main-content { background: #121212; }
+body.dark-mode .top-bar { background: #1e1e1e; color: #fff; box-shadow: none; border: 1px solid #333; }
+body.dark-mode .top-bar h2 { color: #fff; }
+body.dark-mode .card { box-shadow: none; }
+body.dark-mode table { background: #1e1e1e; box-shadow: none; border: 1px solid #333; }
+body.dark-mode th { background: #252525; color: #fff; border-color: #333; }
+body.dark-mode td { border-color: #333; color: #ccc; }
+body.dark-mode tr:hover td { background: #252525; }
+body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background: #2c2c2c; color: #fff; border-color: #444; }
+body.dark-mode label { color: #ccc; }
+body.dark-mode #editModal > div, body.dark-mode #maintModal > div, body.dark-mode #changePassModal > div, body.dark-mode #profileModal > div { background: #1e1e1e !important; border-color: #444 !important; color: #e0e0e0; }
+
+/* Modern Additions */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+.card-panel { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.pagination { display: flex; justify-content: center; align-items: center; margin-top: 20px; gap: 10px; }
+.pagination button { background: #fff; border: 1px solid #ddd; padding: 8px 15px; border-radius: 5px; cursor: pointer; transition: 0.3s; color: #333; }
+.pagination button:hover:not(:disabled) { background: #f0f0f0; }
+.pagination button:disabled { opacity: 0.5; cursor: default; }
+.badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; display: inline-block; }
+
+/* Notifications */
+.notification-container { position: relative; display: inline-block; margin-right: 15px; cursor: pointer; }
+.notification-bell { font-size: 22px; user-select: none; }
+.notification-badge { position: absolute; top: -5px; right: -5px; background: #dc3545; color: white; border-radius: 50%; padding: 2px 6px; font-size: 11px; font-weight: bold; display: none; }
+.notification-dropdown { position: absolute; right: 0; top: 40px; background: white; border: 1px solid #ddd; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: none; z-index: 1000; border-radius: 8px; max-height: 350px; overflow-y: auto; }
+.notification-item { padding: 12px; border-bottom: 1px solid #eee; font-size: 13px; color: #555; }
+.notification-item:hover { background: #f8f9fa; }
+.notification-header { padding: 12px; font-weight: bold; border-bottom: 1px solid #eee; background: #f8f9fa; color: #333; border-radius: 8px 8px 0 0; }
+body.dark-mode .notification-dropdown { background: #1e1e1e; border-color: #444; }
+body.dark-mode .notification-item { border-color: #444; color: #ccc; }
+body.dark-mode .notification-item:hover { background: #2c2c2c; }
+body.dark-mode .notification-header { background: #2c2c2c; border-color: #444; color: #fff; }
+
+/* Print */
+@media print{
+  .sidebar, .top-bar, .no-print { display: none !important; }
+  .main-content { margin: 0; padding: 0; background: white; }
+  .page-section { display: none; }
+  #printArea, #printArea * { visibility: visible; display: block; }
+  #printArea { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 9999; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-wrapper">
+ <div class="login-box">
+  <h2>INVENTORY SYSTEM</h2>
+  <label>Username</label><input id="user" placeholder="Enter Username">
+  <label>Password</label><input id="pass" type="password" placeholder="Enter Password">
+  <button onclick="login()">LOGIN</button>
+  <p style="text-align:center;margin-top:15px">
+   <small onclick="forgotPassword()" style="cursor:pointer;color:#667eea;margin-right:15px">Forgot Password?</small>
+   <small onclick="resetLogin()" style="cursor:pointer;color:#dc3545">Reset System</small>
+  </p>
+ </div>
+</div>
+
+<!-- MAIN -->
+<div id="appPage" class="app-layout hidden">
+ 
+ <!-- SIDEBAR -->
+ <div class="sidebar">
+  <div class="sidebar-header">ASSET MANAGER</div>
+  <div class="sidebar-menu">
+   <div class="nav-item active" onclick="navigate('dashboard')">Dashboard</div>
+   <div class="nav-item" onclick="navigate('new-inventory')">New Room / Inventory</div>
+   <div class="nav-item" onclick="navigate('transfer')">Asset Transfer</div>
+   <div class="nav-item" onclick="navigate('reports')">Reports & View</div>
+   <div class="nav-item" onclick="navigate('search')">Search Assets</div>
+   <div class="nav-item" onclick="navigate('depreciation')">Depreciation</div>
+   <div class="nav-item" onclick="navigate('data')">Data Management</div>
+   <div class="nav-item" onclick="navigate('settings')">Settings</div>
+   <div class="nav-item hidden" id="navUsers" onclick="navigate('users')">User Management</div>
+  </div>
+ </div>
+
+ <!-- MAIN CONTENT AREA -->
+ <div class="main-content">
+  
+  <!-- TOP BAR -->
+  <div class="top-bar">
+   <h2 id="pageTitle">Dashboard</h2>
+   <div class="top-actions">
+    <div class="notification-container" onclick="toggleNotifications()">
+     <span class="notification-bell">🔔</span>
+     <span class="notification-badge" id="notifBadge">0</span>
+     <div class="notification-dropdown" id="notifDropdown"></div>
+    </div>
+    <button onclick="openProfile()" style="background:#17a2b8;color:#fff">PROFILE</button>
+    <button onclick="openChangePassword()" style="background:#007bff;color:#fff">PASS</button>
+    <button onclick="toggleDarkMode()" style="background:#343a40;color:#fff">DARK</button>
+    <button onclick="logout()" style="background:#dc3545;color:#fff">LOGOUT</button>
+   </div>
+  </div>
+
+  <!-- PAGE: DASHBOARD -->
+  <div id="page-dashboard" class="page-section active">
+   <div style="text-align:center;margin-bottom:30px">
+    <img id="dashLogo" style="max-height:120px;display:none">
+   </div>
+
+   <div class="dashboard">
+    <div class="card bg-blue">
+     <h3 id="dashRooms">0</h3>
+     <p>Total Rooms</p>
+    </div>
+    <div class="card bg-green">
+     <h3 id="dashAssets">0</h3>
+     <p>Total Assets</p>
+    </div>
+    <div class="card bg-orange">
+     <h3 id="dashValue">0</h3>
+     <p>Total Value (Tsh)</p>
+    </div>
+   </div>
+
+   <div style="width:100%;max-width:500px;margin:0 auto 20px auto;text-align:center">
+    <h3>Asset Conditions Chart</h3>
+    <canvas id="conditionChart"></canvas>
+   </div>
+  </div>
+
+  <!-- PAGE: NEW INVENTORY -->
+  <div id="page-new-inventory" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Room Details</h3>
+    <div class="form-grid">
+     <div><label>Inventory No</label><input id="inventoryNo"></div>
+     <div><label>Date</label><input type="date" id="invDate"></div>
+     <div><label>Station</label><input id="station"></div>
+     <div><label>Floor</label><input id="floor"></div>
+     <div><label>Section/Branch</label><input id="section"></div>
+     <div><label>Room</label><input id="room"></div>
+     <div><label>Office / Location</label><input id="office"></div>
+    </div>
+    <div style="text-align:right;margin-top:20px"><button onclick="startInventory()" style="background:#667eea;color:#fff;padding:12px 25px">START INVENTORY</button></div>
+   </div>
+
+   <div id="assetSection" class="hidden" style="margin-top:20px;border-top:1px solid #ddd;padding-top:20px">
+    <h3>ADD ASSET</h3>
+    <label>Barcode</label><input id="barcode">
+    <label>Description</label><textarea id="desc"></textarea>
+    <label>Qty</label><input type="number" id="qty" value="1">
+    <label>Cost (Each)</label><input type="number" id="cost" value="0">
+    <label>Image</label><input type="file" id="assetImage" accept="image/*">
+    <label>Condition</label>
+    <select id="cond"><option>Good</option><option>Fair</option><option>Poor</option></select>
+
+    <button onclick="addAsset()" style="background:#28a745;color:#fff">ADD ASSET</button>
+
+    <table>
+    <thead>
+    <tr>
+    <th>No</th><th>Image</th><th>Barcode</th><th>Description</th>
+    <th>Qty</th><th>Condition</th><th>Status</th>
+    </tr>
+    </thead>
+    <tbody id="assetTable"></tbody>
+    </table>
+
+    <button onclick="saveInventory()" style="background:#007bff;color:#fff;margin-top:10px">SAVE INVENTORY</button>
+   </div>
+  </div>
+
+  <!-- PAGE: TRANSFER -->
+  <div id="page-transfer" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Transfer Assets</h3>
+    <div class="form-grid">
+     <div><label>FROM Inventory No</label><select id="fromInv"></select></div>
+     <div><label>SELECT ASSET (Barcode)</label><select id="assetSelect"></select></div>
+     <div><label>TO Inventory No</label><select id="toInv"></select></div>
+    </div>
+    <div style="text-align:right;margin-top:20px">
+     <button onclick="transferAsset()" style="background:#ffc107;padding:12px 25px">TRANSFER ASSET</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- PAGE: REPORTS -->
+  <div id="page-reports" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Filter Reports</h3>
+    <div class="form-grid">
+     <div><label>Filter by Room</label><input id="filterRoom" placeholder="Type room name..." onkeyup="showReport()"></div>
+     <div><label>Filter by Date</label><input type="date" id="filterDate" onchange="showReport()"></div>
+     <div style="display:flex;align-items:flex-end;gap:10px">
+      <button onclick="filterRoom.value='';filterDate.value='';showReport()" style="height:42px;flex:1">CLEAR</button>
+      <button onclick="showReport()" style="height:42px;flex:1;background:#6c757d;color:#fff">REFRESH</button>
+      <button onclick="exportToExcel()" style="background:#217346;color:#fff;height:42px;flex:1">EXCEL</button>
+      <button onclick="exportToPDF()" style="background:#dc3545;color:#fff;height:42px;flex:1">PDF</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="card-panel" style="padding:0;overflow:hidden">
+   <table>
+   <thead>
+   <tr><th>Inventory No</th><th style="cursor:pointer" onclick="sortReport('room')">Room ↕</th><th>Total Assets</th><th>Action</th></tr>
+   </thead>
+   <tbody id="reportTable"></tbody>
+   </table>
+   </div>
+   <div id="paginationControls" class="pagination"></div>
+  </div>
+
+  <!-- PAGE: SEARCH -->
+  <div id="page-search" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Search Database</h3>
+    <label>Search (Barcode or Description)</label>
+    <input id="searchInput" onkeyup="searchAssets()" placeholder="Type to search...">
+   </div>
+   <div class="card-panel" style="padding:0;overflow:hidden">
+   <table>
+   <thead><tr><th>Room</th><th>Barcode</th><th>Description</th><th>Status</th></tr></thead>
+   <tbody id="searchTable"></tbody>
+   </table>
+   </div>
+  </div>
+
+  <!-- PAGE: DEPRECIATION -->
+  <div id="page-depreciation" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Depreciation Calculator</h3>
+    <div class="form-grid">
+     <div><label>Select Room</label><select id="deprRoomSelect" onchange="loadAssetsForDepr()"></select></div>
+     <div><label>Select Asset</label><select id="deprAssetSelect" onchange="fillDeprCost()"></select></div>
+     <div><label>Original Cost</label><input type="number" id="deprCost"></div>
+     <div><label>Purchase Year</label><input type="number" id="deprYear" placeholder="YYYY"></div>
+     <div><label>Useful Life (Years)</label><input type="number" id="deprLife" value="5"></div>
+    </div>
+    <div style="text-align:right;margin-top:20px">
+     <button onclick="calculateDepreciation()" style="background:#6610f2;color:#fff;padding:12px 25px">CALCULATE VALUE</button>
+    </div>
+    <div id="deprResult" style="margin-top:20px;padding:15px;background:#f8f9fa;border-radius:5px;border:1px solid #eee;display:none"></div>
+   </div>
+  </div>
+
+  <!-- PAGE: DATA -->
+  <div id="page-data" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">Backup & Restore</h3>
+    <div class="form-grid">
+     <div>
+      <label>Backup Database</label>
+      <button onclick="backupData()" style="background:#007bff;color:#fff;width:100%;padding:12px">DOWNLOAD BACKUP</button>
+     </div>
+     <div>
+      <label>Restore Database</label>
+      <input type="file" id="restoreInput" onchange="restoreData()" accept=".json" style="padding:9px">
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- PAGE: SETTINGS -->
+  <div id="page-settings" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">System Settings</h3>
+    <label>Company Logo</label>
+    <input type="file" id="logoInput" onchange="saveLogo()" accept="image/*">
+    <div style="margin-top:10px;padding:10px;border:1px dashed #ddd;text-align:center">
+     <img id="logoPreview" style="max-height:100px;display:none">
+    </div>
+   </div>
+  </div>
+
+  <!-- PAGE: USERS -->
+  <div id="page-users" class="page-section">
+   <div class="card-panel">
+    <h3 style="margin-top:0;color:#2c3e50;border-bottom:1px solid #eee;padding-bottom:10px">User Management</h3>
+    <div class="form-grid">
+     <div><label>Username</label><input id="newUser"></div>
+     <div><label>Password</label><input id="newPass" type="password"></div>
+     <div><label>Role</label><select id="newRole"><option value="user">User</option><option value="admin">Admin</option></select></div>
+    </div>
+    <div style="text-align:right;margin-top:20px"><button onclick="addUser()" style="background:#28a745;color:#fff;padding:12px 25px">ADD USER</button></div>
+   </div>
+   <div class="card-panel" style="padding:0;overflow:hidden">
+   <table>
+   <thead><tr><th>Username</th><th>Role</th><th>Action</th></tr></thead>
+   <tbody id="userTable"></tbody>
+   </table>
+   </div>
+  </div>
+
+ </div>
+</div>
+
+<!-- PRINT VIEW MODAL -->
+<div id="printArea" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:999;padding:20px;overflow:auto">
+<button onclick="closePrint()" class="no-print">CLOSE</button> <button onclick="window.print()" class="no-print">PRINT</button>
+<div id="printContent"></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000">
+ <div style="background:#fff;padding:20px;width:300px;margin:100px auto;border-radius:5px;border:1px solid #000">
+  <h3>EDIT ASSET</h3>
+  <label>Barcode</label><input id="editBarcode">
+  <label>Description</label><textarea id="editDesc"></textarea>
+  <label>Cost</label><input type="number" id="editCost">
+  <label>Image</label><input type="file" id="editAssetImage" accept="image/*">
+  <img id="editImagePreview" style="max-height:50px;margin-top:5px;display:none">
+  <label>Qty</label><input type="number" id="editQty">
+  <label>Condition</label>
+  <select id="editCond"><option>Good</option><option>Fair</option><option>Poor</option></select>
+  <br><br>
+  <button onclick="closeEdit()">CANCEL</button> <button onclick="saveAssetChanges()" style="background:#28a745;color:#fff">SAVE CHANGES</button>
+ </div>
+</div>
+
+<!-- MAINTENANCE MODAL -->
+<div id="maintModal" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000">
+ <div style="background:#fff;padding:20px;width:400px;margin:50px auto;border-radius:5px;border:1px solid #000;max-height:80vh;overflow:auto">
+  <h3>MAINTENANCE LOG</h3>
+  <h4 id="maintAssetTitle" style="text-align:center;margin:5px 0"></h4>
+  
+  <table style="font-size:12px;margin-bottom:10px">
+   <thead><tr><th>Date</th><th>Description</th><th>Cost</th></tr></thead>
+   <tbody id="maintTable"></tbody>
+  </table>
+
+  <h4>ADD NEW LOG</h4>
+  <label>Date</label><input type="date" id="maintDate">
+  <label>Description</label><textarea id="maintDesc"></textarea>
+  <label>Cost</label><input type="number" id="maintCost">
+  <br><br>
+  <button onclick="closeMaint()">CLOSE</button> <button onclick="saveMaintenance()" style="background:#17a2b8;color:#fff">ADD LOG</button>
+ </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div id="changePassModal" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000">
+ <div style="background:#fff;padding:20px;width:300px;margin:100px auto;border-radius:5px;border:1px solid #000">
+  <h3>CHANGE PASSWORD</h3>
+  <label>Old Password</label><input type="password" id="cpOldPass">
+  <label>New Password</label><input type="password" id="cpNewPass">
+  <br><br>
+  <button onclick="closeChangePassword()">CANCEL</button> <button onclick="savePasswordChange()" style="background:#28a745;color:#fff">SAVE</button>
+ </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div id="profileModal" class="hidden" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000">
+ <div style="background:#fff;padding:20px;width:300px;margin:100px auto;border-radius:5px;border:1px solid #000;text-align:center">
+  <h3>USER PROFILE</h3>
+  <div style="font-size:50px;margin-bottom:10px">👤</div>
+  <p style="font-size:18px"><b>Username:</b> <span id="profileUser"></span></p>
+  <p style="font-size:16px"><b>Role:</b> <span id="profileRole"></span></p>
+  <br>
+  <button onclick="closeProfile()">CLOSE</button>
+ </div>
+</div>
+
+<script>
+let inventories = JSON.parse(localStorage.getItem("inventories")||"[]");
+let currentAssets = [];
+let users = JSON.parse(localStorage.getItem("users")||"[]");
+let currentUser = null;
+let myChart = null;
+
+if(localStorage.getItem("darkMode")==="true"){
+ document.body.classList.add("dark-mode");
+}
+
+/* INIT USERS */
+if(!users.find(u=>u.username.toLowerCase()==="admin")){
+ users.push({username:"admin",password:"admin123",role:"admin"});
+ localStorage.setItem("users",JSON.stringify(users));
+}
+
+/* LOGIN */
+function login(){
+ let u = document.getElementById("user").value.trim();
+ let p = document.getElementById("pass").value.trim();
+ let found = users.find(x=>x.username.toLowerCase()===u.toLowerCase() && x.password===p);
+ 
+ if(found){
+  currentUser = found;
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("appPage").classList.remove("hidden");
+  loadInventories();
+  updateDashboard();
+  navigate('dashboard');
+  loadLogo();
+  if(currentUser.role==="admin"){
+   document.getElementById("navUsers").classList.remove("hidden");
+   loadUsers();
+  }
+ } else alert("Wrong login");
+}
+
+function forgotPassword(){
+ let code = prompt("Enter Recovery Code (Default is 0000):");
+ if(code==="0000"){
+  let admin = users.find(u=>u.username.toLowerCase()==="admin");
+  if(admin) admin.password="admin123";
+  else users.push({username:"admin",password:"admin123",role:"admin"});
+  localStorage.setItem("users",JSON.stringify(users));
+  alert("Password reset to: admin123");
+ } else {
+  alert("Wrong recovery code");
+ }
+}
+
+function resetLogin(){
+ localStorage.removeItem("users");
+ location.reload();
+}
+
+function logout(){
+ location.reload();
+}
+
+/* NAVIGATION */
+function navigate(pageId){
+ document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+ document.getElementById('page-' + pageId).classList.add('active');
+ 
+ document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+ event.currentTarget.classList.add('active');
+ 
+ let titles = {
+  'dashboard': 'Dashboard',
+  'new-inventory': 'New Room / Inventory',
+  'transfer': 'Asset Transfer',
+  'reports': 'All Rooms Summary',
+  'search': 'Search Assets',
+  'depreciation': 'Depreciation Calculator',
+  'data': 'Data Management',
+  'settings': 'Settings',
+  'users': 'User Management'
+ };
+ document.getElementById('pageTitle').innerText = titles[pageId] || 'Inventory System';
+}
+
+/* CHANGE PASSWORD */
+function openChangePassword(){
+ cpOldPass.value="";
+ cpNewPass.value="";
+ changePassModal.classList.remove("hidden");
+}
+function closeChangePassword(){changePassModal.classList.add("hidden");}
+function savePasswordChange(){
+ if(cpOldPass.value !== currentUser.password) return alert("Old password incorrect");
+ if(!cpNewPass.value) return alert("New password cannot be empty");
+ 
+ let idx = users.findIndex(u=>u.username===currentUser.username);
+ users[idx].password = cpNewPass.value;
+ currentUser.password = cpNewPass.value;
+ localStorage.setItem("users",JSON.stringify(users));
+ alert("Password Changed Successfully");
+ closeChangePassword();
+}
+
+/* PROFILE */
+function openProfile(){
+ profileUser.innerText = currentUser.username;
+ profileRole.innerText = currentUser.role.toUpperCase();
+ profileModal.classList.remove("hidden");
+}
+function closeProfile(){profileModal.classList.add("hidden");}
+
+function toggleDarkMode(){
+ document.body.classList.toggle("dark-mode");
+ localStorage.setItem("darkMode",document.body.classList.contains("dark-mode"));
+}
+
+function saveLogo(){
+ let f=logoInput.files[0];
+ if(f){
+  let r=new FileReader();
+  r.onload=e=>{
+   localStorage.setItem("companyLogo",e.target.result);
+   loadLogo();
+  };
+  r.readAsDataURL(f);
+ }
+}
+
+function loadLogo(){
+ let logo = localStorage.getItem("companyLogo");
+ if(logo){
+  let p = document.getElementById('logoPreview');
+  if(p) { p.src = logo; p.style.display="inline-block"; }
+  let d = document.getElementById('dashLogo');
+  if(d) { d.src = logo; d.style.display="inline-block"; }
+ }
+}
+
+/* INVENTORY */
+function startInventory(){
+ currentAssets=[];
+ assetTable.innerHTML="";
+ assetSection.classList.remove("hidden");
+}
+
+function addAsset(){
+ let file = assetImage.files[0];
+ let reader = new FileReader();
+ 
+ reader.onloadend = function(){
+  let img = reader.result || "";
+  let row=assetTable.insertRow();
+  row.insertCell(0).innerText=assetTable.rows.length;
+  row.insertCell(1).innerHTML=img ? `<img src="${img}" style="max-height:30px">` : "";
+  row.insertCell(2).innerText=barcode.value;
+  row.insertCell(3).innerText=desc.value;
+  row.insertCell(4).innerText=qty.value;
+  row.insertCell(5).innerText=cond.value;
+  row.insertCell(6).innerText="ACTIVE";
+
+  currentAssets.push({
+   barcode:barcode.value,
+   desc:desc.value,
+   qty:qty.value,
+   cost:cost.value,
+   cond:cond.value,
+   image:img,
+   status:"ACTIVE"
+  });
+  barcode.value="";desc.value="";cost.value="0";assetImage.value="";
+ };
+
+ if(file) reader.readAsDataURL(file);
+ else reader.onloadend();
+}
+
+function saveInventory(){
+ inventories.push({
+  inventoryNo:inventoryNo.value,
+  date:invDate.value,
+  station:station.value,
+  floor:floor.value,
+  section:section.value,
+  room:room.value,
+  office:office.value,
+  assets:currentAssets
+ });
+ localStorage.setItem("inventories",JSON.stringify(inventories));
+ alert("Inventory Saved");
+ loadInventories();
+ assetSection.classList.add("hidden");
+}
+
+/* LOAD INVENTORIES */
+function loadInventories(){
+ fromInv.innerHTML="";
+ toInv.innerHTML="";
+ deprRoomSelect.innerHTML="";
+ inventories.forEach((i,idx)=>{
+  let opt=`<option value="${idx}">${i.inventoryNo} - ${i.room}</option>`;
+  fromInv.innerHTML+=opt;
+  toInv.innerHTML+=opt;
+  deprRoomSelect.innerHTML+=opt;
+ });
+ loadAssetsForTransfer();
+ loadAssetsForDepr();
+ updateDashboard();
+}
+
+/* LOAD ASSETS */
+fromInv.onchange=loadAssetsForTransfer;
+function loadAssetsForTransfer(){
+ assetSelect.innerHTML="";
+ let inv=inventories[fromInv.value];
+ if(!inv) return;
+ inv.assets.forEach((a,idx)=>{
+  if(a.status==="ACTIVE"){
+   assetSelect.innerHTML+=`<option value="${idx}">${a.barcode}</option>`;
+  }
+ });
+}
+
+/* TRANSFER */
+function transferAsset(){
+ let from=inventories[fromInv.value];
+ let to=inventories[toInv.value];
+ if(fromInv.value===toInv.value){
+  alert("Cannot transfer to same room");
+  return;
+ }
+ let asset=from.assets[assetSelect.value];
+ asset.status="TRANSFERRED";
+ asset.transferDate=new Date().toLocaleDateString();
+
+ to.assets.push({
+  barcode:asset.barcode,
+  desc:asset.desc,
+  qty:asset.qty,
+  cost:asset.cost,
+  cond:asset.cond,
+  status:"ACTIVE",
+  fromRoom:from.room
+ });
+
+ localStorage.setItem("inventories",JSON.stringify(inventories));
+ alert("Asset Transferred Successfully");
+ loadInventories();
+}
+
+/* DEPRECIATION */
+function loadAssetsForDepr(){
+ deprAssetSelect.innerHTML="";
+ let inv=inventories[deprRoomSelect.value];
+ if(!inv) return;
+ inv.assets.forEach((a,idx)=>{
+  if(a.status==="ACTIVE"){
+   deprAssetSelect.innerHTML+=`<option value="${idx}">${a.barcode} - ${a.desc}</option>`;
+  }
+ });
+ fillDeprCost();
+}
+
+function fillDeprCost(){
+ let inv=inventories[deprRoomSelect.value];
+ if(!inv || !inv.assets[deprAssetSelect.value]) { deprCost.value=0; return; }
+ let asset=inv.assets[deprAssetSelect.value];
+ deprCost.value=asset.cost || 0;
+ deprYear.value=new Date().getFullYear();
+ deprResult.style.display="none";
+}
+
+function calculateDepreciation(){
+ let cost = parseFloat(deprCost.value)||0;
+ let life = parseFloat(deprLife.value)||1;
+ let year = parseInt(deprYear.value)||new Date().getFullYear();
+ let currentYear = new Date().getFullYear();
+ let age = currentYear - year;
+ if(age < 0) age = 0;
+ let annualDepr = cost / life;
+ let totalDepr = annualDepr * age;
+ let currentValue = cost - totalDepr;
+ if(currentValue < 0) currentValue = 0;
+ if(totalDepr > cost) totalDepr = cost;
+ deprResult.style.display="block";
+ deprResult.innerHTML = `<p><b>Asset Age:</b> ${age} Years</p><p><b>Annual Depreciation:</b> ${annualDepr.toLocaleString()} Tsh</p><p><b>Total Depreciation:</b> ${totalDepr.toLocaleString()} Tsh</p><p style="font-size:18px;color:#28a745"><b>Current Book Value:</b> ${currentValue.toLocaleString()} Tsh</p>`;
+}
+
+/* DASHBOARD */
+function updateDashboard(){
+ let totalRooms = inventories.length;
+ let totalAssets = 0;
+ let totalValue = 0;
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   if(a.status==="ACTIVE"){
+    totalAssets += parseInt(a.qty||0);
+    totalValue += (parseFloat(a.cost||0) * parseInt(a.qty||0));
+   }
+  });
+ });
+ dashRooms.innerText = totalRooms;
+ dashAssets.innerText = totalAssets;
+ dashValue.innerText = totalValue.toLocaleString();
+ updateChart();
+ checkNotifications();
+}
+
+function updateChart(){
+ let good=0, fair=0, poor=0;
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   if(a.status==="ACTIVE"){
+    if(a.cond==="Good") good++;
+    else if(a.cond==="Fair") fair++;
+    else if(a.cond==="Poor") poor++;
+   }
+  });
+ });
+ let ctx = document.getElementById('conditionChart').getContext('2d');
+ if(myChart) myChart.destroy();
+ myChart = new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+   labels: ['Good', 'Fair', 'Poor'],
+   datasets: [{
+    data: [good, fair, poor],
+    backgroundColor: ['#2ed8b6', '#FFB64D', '#ff5370']
+   }]
+  },
+  options: { responsive: true, plugins:{legend:{position:'bottom'}} }
+ });
+}
+
+/* NOTIFICATIONS */
+function checkNotifications(){
+ let alerts = [];
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   if(a.status==="ACTIVE" && parseInt(a.qty) <= 3){ // Low stock threshold
+    alerts.push({desc: a.desc, qty: a.qty, room: inv.room});
+   }
+  });
+ });
+ 
+ let badge = document.getElementById('notifBadge');
+ let drop = document.getElementById('notifDropdown');
+ 
+ if(alerts.length > 0){
+  badge.innerText = alerts.length;
+  badge.style.display = "block";
+  let html = `<div class="notification-header">Low Stock Alerts (Qty <= 3)</div>`;
+  alerts.forEach(a=>{
+   html += `<div class="notification-item"><b>${a.desc}</b><br>Qty: <span style="color:#dc3545;font-weight:bold">${a.qty}</span> in ${a.room}</div>`;
+  });
+  drop.innerHTML = html;
+ } else {
+  badge.style.display = "none";
+  drop.innerHTML = `<div class="notification-header">Notifications</div><div style="padding:15px;text-align:center;color:#777">No alerts</div>`;
+ }
+}
+
+function toggleNotifications(){
+ let d = document.getElementById('notifDropdown');
+ d.style.display = d.style.display==="block"?"none":"block";
+}
+
+window.addEventListener('click', function(event) {
+ if (!event.target.matches('.notification-bell') && !event.target.matches('.notification-badge') && !event.target.closest('.notification-dropdown')) {
+  let d = document.getElementById('notifDropdown');
+  if (d && d.style.display === "block") d.style.display = "none";
+ }
+});
+
+/* REPORT */
+let currentSortCol = null;
+let currentSortOrder = 1;
+let currentReportPage = 1;
+const rowsPerPage = 10;
+
+function sortReport(col){
+ if(currentSortCol === col) currentSortOrder *= -1;
+ else { currentSortCol = col; currentSortOrder = 1; }
+ showReport(1);
+}
+
+function changePage(page){
+ if(page < 1) return;
+ showReport(page);
+}
+
+function showReport(page = 1){
+ currentReportPage = page;
+ reportTable.innerHTML="";
+ let fRoom = filterRoom.value.toLowerCase();
+ let fDate = filterDate.value;
+ 
+ let list = inventories.map((item,idx)=>({...item, originalIndex:idx}));
+ list = list.filter(i => (!fRoom || i.room.toLowerCase().includes(fRoom)) && (!fDate || i.date === fDate));
+ 
+ if(currentSortCol === 'room') list.sort((a,b) => a.room.localeCompare(b.room) * currentSortOrder);
+
+ // Pagination Logic
+ let totalItems = list.length;
+ let totalPages = Math.ceil(totalItems / rowsPerPage);
+ if(currentReportPage > totalPages && totalPages > 0) currentReportPage = totalPages;
+ let start = (currentReportPage - 1) * rowsPerPage;
+ let paginatedList = list.slice(start, start + rowsPerPage);
+
+ paginatedList.forEach(i=>{
+  let r=reportTable.insertRow();
+  r.insertCell(0).innerText=i.inventoryNo;
+  r.insertCell(1).innerText=i.room;
+  r.insertCell(2).innerText=i.assets.filter(a=>a.status==="ACTIVE").length;
+  let cell=r.insertCell(3);
+  let btn=document.createElement("button");
+  btn.innerText="VIEW";
+  btn.onclick=()=>viewInventory(i.originalIndex);
+  cell.appendChild(btn);
+  let btnDup=document.createElement("button");
+  btnDup.innerText="DUPLICATE";
+  btnDup.style.background="#17a2b8";
+  btnDup.style.color="#fff";
+  btnDup.onclick=()=>duplicateInventory(i.originalIndex);
+  cell.appendChild(btnDup);
+  let btnDel=document.createElement("button");
+  btnDel.innerText="DELETE";
+  btnDel.style.background="#dc3545";
+  btnDel.style.color="#fff";
+  btnDel.onclick=()=>deleteInventory(i.originalIndex);
+  cell.appendChild(btnDel);
+ });
+
+ // Render Pagination Controls
+ let pageHtml = "";
+ pageHtml += `<button onclick="changePage(${currentReportPage - 1})" ${currentReportPage === 1 ? 'disabled' : ''}>Prev</button>`;
+ pageHtml += `<span style="font-weight:bold;margin:0 10px">Page ${currentReportPage} of ${totalPages || 1}</span>`;
+ pageHtml += `<button onclick="changePage(${currentReportPage + 1})" ${currentReportPage >= totalPages ? 'disabled' : ''}>Next</button>`;
+ document.getElementById('paginationControls').innerHTML = pageHtml;
+}
+
+/* SEARCH FUNCTION */
+function searchAssets(){
+ let term=searchInput.value.toLowerCase();
+ searchTable.innerHTML="";
+ if(term==="")return;
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   if(a.barcode.toLowerCase().includes(term)||a.desc.toLowerCase().includes(term)){
+    let r=searchTable.insertRow();
+    r.insertCell(0).innerText=inv.room;
+    r.insertCell(1).innerText=a.barcode;
+    r.insertCell(2).innerText=a.desc;
+    r.insertCell(3).innerText=a.status;
+   }
+  });
+ });
+}
+
+/* VIEW & PRINT FUNCTION */
+function viewInventory(idx){
+ let inv=inventories[idx];
+ let logo=localStorage.getItem("companyLogo")?"<img src='"+localStorage.getItem("companyLogo")+"' style='display:block;margin:auto;max-height:80px'>":"";
+ let html=`${logo}<h2>INVENTORY CARD</h2>
+ <p><b>Date:</b> ${inv.date||""}</p>
+ <p><b>Station:</b> ${inv.station||""}</p>
+ <p><b>Floor:</b> ${inv.floor||""}</p>
+ <p><b>Section/Branch:</b> ${inv.section||""}</p>
+ <p><b>Room:</b> ${inv.room}</p><p><b>Office:</b> ${inv.office}</p>
+ <table><thead><tr><th>Image</th><th>Barcode</th><th>Description</th><th>Qty</th><th>Condition</th><th>Status</th><th class="no-print">Action</th></tr></thead><tbody>`;
+ inv.assets.forEach((a,aid)=>{
+  let imgHtml = a.image ? `<img src="${a.image}" style="max-height:40px">` : "";
+  let badgeColor = "#eee";
+  if(a.cond==="Good") badgeColor="#d4edda;color:#155724";
+  else if(a.cond==="Fair") badgeColor="#fff3cd;color:#856404";
+  else if(a.cond==="Poor") badgeColor="#f8d7da;color:#721c24";
+  
+  html+=`<tr><td>${imgHtml}</td><td>${a.barcode}</td><td>${a.desc}</td><td>${a.qty}</td><td><span class="badge" style="background:${badgeColor}">${a.cond}</span></td><td>${a.status}</td><td class="no-print"><button onclick="openMaintenance(${idx},${aid})" style="background:#6f42c1;margin-right:5px;color:#fff">MAINT</button><button onclick="printLabel(${idx},${aid})" style="background:#17a2b8;margin-right:5px;color:#fff">LABEL</button><button onclick="editAsset(${idx},${aid})" style="background:#ffc107;margin-right:5px">EDIT</button><button onclick="deleteAsset(${idx},${aid})" style="background:red;color:#fff">DELETE</button></td></tr>`});
+ html+="</tbody></table>";
+ html+=`<div style="margin-top:50px;display:flex;justify-content:space-between;padding:0 20px">
+  <div style="text-align:center">________________________<br><b>Prepared By</b></div>
+  <div style="text-align:center">________________________<br><b>Verified By</b></div>
+ </div>`;
+ printContent.innerHTML=html;
+ printArea.classList.remove("hidden");
+}
+function closePrint(){printArea.classList.add("hidden");}
+
+function printLabel(invIdx, assetIdx){
+ let inv = inventories[invIdx];
+ let asset = inv.assets[assetIdx];
+ let html = `
+ <div style="width:350px;border:2px solid #000;padding:15px;text-align:center;margin:20px auto">
+  <h3 style="margin:0;font-size:18px">${inv.station || "ASSET TAG"}</h3>
+  <p style="margin:5px 0;font-size:14px">${asset.desc}</p>
+  <svg id="barcodeDisplay"></svg>
+  <p style="margin:5px 0;font-size:12px">Room: ${inv.room} | Loc: ${inv.office}</p>
+ </div>
+ `;
+ printContent.innerHTML = html;
+ printArea.classList.remove("hidden");
+ try {
+  JsBarcode("#barcodeDisplay", asset.barcode, {format: "CODE128", width: 2, height: 50, displayValue: true});
+ } catch(e){ alert("Invalid Barcode for Label"); }
+}
+
+function duplicateInventory(idx){
+ let old = inventories[idx];
+ let newRoom = prompt("Enter New Room Name:", old.room + " (Copy)");
+ if(!newRoom) return;
+ 
+ let newItem = JSON.parse(JSON.stringify(old));
+ newItem.room = newRoom;
+ newItem.inventoryNo = old.inventoryNo + "-COPY";
+ inventories.push(newItem);
+ localStorage.setItem("inventories",JSON.stringify(inventories));
+ showReport();
+ updateDashboard();
+}
+
+function deleteInventory(idx){
+ if(confirm("Are you sure you want to delete this entire room and all its assets?")){
+  inventories.splice(idx,1);
+  localStorage.setItem("inventories",JSON.stringify(inventories));
+  showReport();
+  loadInventories();
+ }
+}
+
+function deleteAsset(invIdx, assetIdx){
+ if(confirm("Delete this asset?")){
+  inventories[invIdx].assets.splice(assetIdx,1);
+  localStorage.setItem("inventories",JSON.stringify(inventories));
+  viewInventory(invIdx);
+  updateDashboard();
+  showReport();
+ }
+}
+
+function exportToExcel(){
+ let csv = [];
+ csv.push("Inventory No,Date,Station,Floor,Section,Room,Office,Barcode,Description,Qty,Condition,Status");
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   const esc=(t)=>`"${String(t||"").replace(/"/g,'""')}"`;
+   csv.push([esc(inv.inventoryNo),esc(inv.date),esc(inv.station),esc(inv.floor),esc(inv.section),esc(inv.room),esc(inv.office),esc(a.barcode),esc(a.desc),esc(a.qty),esc(a.cond),esc(a.status)].join(","));
+  });
+ });
+ let blob=new Blob([csv.join("\n")],{type:"text/csv"});
+ let link=document.createElement("a");
+ link.href=window.URL.createObjectURL(blob);
+ link.download="inventory_report.csv";
+ document.body.appendChild(link);
+ link.click();
+ document.body.removeChild(link);
+}
+
+function exportToPDF(){
+ const { jsPDF } = window.jspdf;
+ const doc = new jsPDF();
+ 
+ doc.text("Full Inventory Report", 14, 15);
+ doc.setFontSize(10);
+ doc.text("Generated on: " + new Date().toLocaleDateString(), 14, 22);
+ 
+ let rows = [];
+ inventories.forEach(inv=>{
+  inv.assets.forEach(a=>{
+   rows.push([inv.inventoryNo, inv.room, a.barcode, a.desc, a.qty, a.cond, a.status]);
+  });
+ });
+
+ doc.autoTable({
+  head: [['Inv No', 'Room', 'Barcode', 'Description', 'Qty', 'Cond', 'Status']],
+  body: rows,
+  startY: 30,
+  theme: 'grid',
+  styles: { fontSize: 8 }
+ });
+
+ doc.save('inventory_report.pdf');
+}
+
+function backupData(){
+ let data = localStorage.getItem("inventories");
+ if(!data || data === "[]") { alert("No data to backup"); return; }
+ let blob = new Blob([data], {type: "application/json"});
+ let link = document.createElement("a");
+ link.href = URL.createObjectURL(blob);
+ link.download = "inventory_backup_" + new Date().toISOString().slice(0,10) + ".json";
+ document.body.appendChild(link);
+ link.click();
+ document.body.removeChild(link);
+}
+
+function restoreData(){
+ let file = restoreInput.files[0];
+ if(!file) return;
+ let reader = new FileReader();
+ reader.onload = function(e){
+  try {
+   let data = JSON.parse(e.target.result);
+   if(Array.isArray(data)){
+    if(confirm("This will overwrite current data. Continue?")){
+     localStorage.setItem("inventories", JSON.stringify(data));
+     alert("Data Restored Successfully!");
+     location.reload();
+    }
+   } else {
+    alert("Invalid backup file.");
+   }
+  } catch(err){
+   alert("Error reading file");
+  }
+ };
+ reader.readAsText(file);
+}
+
+/* EDIT FUNCTION */
+let editInvIdx=null, editAssetIdx=null;
+function editAsset(i,a){
+ editInvIdx=i; editAssetIdx=a;
+ let asset=inventories[i].assets[a];
+ editBarcode.value=asset.barcode;
+ editDesc.value=asset.desc;
+ editCost.value=asset.cost||0;
+ editQty.value=asset.qty;
+ editCond.value=asset.cond;
+ editImagePreview.src = asset.image || "";
+ editImagePreview.style.display = asset.image ? "block" : "none";
+ editAssetImage.value="";
+ editModal.classList.remove("hidden");
+}
+function closeEdit(){editModal.classList.add("hidden");}
+function saveAssetChanges(){
+ let asset=inventories[editInvIdx].assets[editAssetIdx];
+ let file = editAssetImage.files[0];
+
+ function save(){
+  asset.barcode=editBarcode.value;
+  asset.desc=editDesc.value;
+  asset.cost=editCost.value;
+  asset.qty=editQty.value;
+  asset.cond=editCond.value;
+  localStorage.setItem("inventories",JSON.stringify(inventories));
+  viewInventory(editInvIdx);
+  updateDashboard();
+  closeEdit();
+ }
+
+ if(file){
+  let reader = new FileReader();
+  reader.onload = e => {
+   asset.image = e.target.result;
+   save();
+  };
+  reader.readAsDataURL(file);
+ } else {
+  save();
+ }
+}
+
+/* MAINTENANCE LOG */
+let maintInvIdx=null, maintAssetIdx=null;
+
+function openMaintenance(i,a){
+ maintInvIdx=i; maintAssetIdx=a;
+ let asset=inventories[i].assets[a];
+ maintAssetTitle.innerText = asset.barcode + " - " + asset.desc;
+ maintDate.value = new Date().toISOString().split('T')[0];
+ maintDesc.value="";
+ maintCost.value="";
+ maintModal.classList.remove("hidden");
+ renderMaintLogs();
+}
+
+function closeMaint(){ maintModal.classList.add("hidden"); }
+
+function renderMaintLogs(){
+ maintTable.innerHTML="";
+ let asset=inventories[maintInvIdx].assets[maintAssetIdx];
+ let logs = asset.maintenance || [];
+ if(logs.length===0){
+  maintTable.innerHTML="<tr><td colspan='3'>No records found</td></tr>";
+  return;
+ }
+ logs.forEach(l=>{
+  let r=maintTable.insertRow();
+  r.insertCell(0).innerText=l.date;
+  r.insertCell(1).innerText=l.desc;
+  r.insertCell(2).innerText=parseInt(l.cost).toLocaleString();
+ });
+}
+
+function saveMaintenance(){
+ if(!maintDesc.value || !maintCost.value) return alert("Fill details");
+ let asset=inventories[maintInvIdx].assets[maintAssetIdx];
+ if(!asset.maintenance) asset.maintenance = [];
+ asset.maintenance.push({
+  date: maintDate.value,
+  desc: maintDesc.value,
+  cost: maintCost.value
+ });
+ localStorage.setItem("inventories",JSON.stringify(inventories));
+ renderMaintLogs();
+ maintDesc.value=""; maintCost.value="";
+ alert("Log Added");
+}
+
+/* USER MANAGEMENT */
+function loadUsers(){
+ userTable.innerHTML="";
+ users.forEach((u,idx)=>{
+  let r=userTable.insertRow();
+  r.insertCell(0).innerText=u.username;
+  r.insertCell(1).innerText=u.role;
+  let btn=document.createElement("button");
+  btn.innerText="DELETE";
+  btn.style.background="red";
+  btn.style.color="#fff";
+  btn.onclick=()=>deleteUser(idx);
+  if(u.username==="admin" || u.username===currentUser.username) btn.disabled=true;
+  r.insertCell(2).appendChild(btn);
+ });
+}
+function addUser(){
+ if(!newUser.value||!newPass.value)return alert("Fill all fields");
+ if(users.find(u=>u.username===newUser.value))return alert("User exists");
+ users.push({username:newUser.value,password:newPass.value,role:newRole.value});
+ localStorage.setItem("users",JSON.stringify(users));
+ newUser.value="";newPass.value="";
+ loadUsers();
+ alert("User Added");
+}
+function deleteUser(idx){
+ if(confirm("Delete user?")){
+  users.splice(idx,1);
+  localStorage.setItem("users",JSON.stringify(users));
+  loadUsers();
+ }
+}
+</script>
+
+</body>
+</html>
